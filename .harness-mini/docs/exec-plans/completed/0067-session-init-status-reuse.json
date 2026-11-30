@@ -1,0 +1,17 @@
+{
+  "plan_id": "0067-session-init-status-reuse",
+  "title": "Reuse entry status in session-init",
+  "status": "done",
+  "current_slice_id": "slice-001",
+  "slices": [
+    {
+      "id": "slice-001",
+      "category": "docs",
+      "description": "Reuse the entry-gate status output in session-init and test the fallback wording",
+      "steps": [
+        "bash tests/run.sh session-init-skill"
+      ],
+      "passes": true
+    }
+  ]
+}

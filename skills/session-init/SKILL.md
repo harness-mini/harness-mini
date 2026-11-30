@@ -7,10 +7,14 @@ You are running a **plan session**. The board is not ready for code, and this
 session's whole job is to make it ready — or to reach a precise blocker.
 
 ## 1. Confirm the path
-Run `"$HOME/.harness-mini/bin/harness.sh" status`. It must print `path: init` (reason: `empty board`,
+Reuse the entry-gate status output already produced at session start. It must
+print `path: init` (reason: `empty board`,
 `still planning`, `twin missing`, or `twin unparseable`). If it prints
 `path: coding`, stop — this is the wrong playbook; the session belongs to the
 slices (`session-coding` handles that).
+Rerun `"$HOME/.harness-mini/bin/harness.sh" status` only when the entry-gate
+output is missing or stale. Treat it as stale if the project root or active
+workboard changed after that status run.
 
 ## 2. Get oriented (thin reads only)
 Read the active plan's `## Now` and `## Session Context Handoff`, plus the
