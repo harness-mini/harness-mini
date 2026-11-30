@@ -7,6 +7,8 @@ capabilities, PATCH fixes glue, MAJOR breaks the install layout or lock contract
 
 ## [Unreleased]
 
+## [0.18.1] - 2026-11-30
+
 ### Changed
 - `session-init` reuses the current entry-gate `harness.sh status` result,
   rerunning it only when the output is missing or stale.
