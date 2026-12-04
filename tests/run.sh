@@ -2185,21 +2185,24 @@ echo "ctx-hook.sh — heuristic context gauge for the PostToolUse hook"
 HK="$BIN/ctx-hook.sh"
 HKT="$(mktemp -d)"
 big="$HKT/big.jsonl"; head -c 4000 /dev/zero | tr '\0' x > "$big"   # ~4000 bytes -> ~1000 est tokens
-# window 1000 -> est 1000/1000 = 100% -> over the 40% line: writes ctx_pct + warns
+# window 1000 -> est 1000/1000 = 100%, above the diagnostic threshold
 errf="$HKT/err"
 out="$(printf '{"transcript_path":"%s"}' "$big" \
   | HARNESS_TRACE_DIR="$HKT/run" HARNESS_RUN="r-hook" HARNESS_CTX_WINDOW=1000 \
     bash "$HK" 2>"$errf")"; code=$?
 assert_exit 0 "$code" "ctx-hook exits 0 (best-effort, never blocks the tool)"
 line="$(cat "$HKT/run/r-hook.jsonl" 2>/dev/null)"
-assert_contains "$line" '"ctx_pct":' "ctx-hook emits a ctx_pct trace event"
-assert_contains "$(cat "$errf" 2>/dev/null)" "checkpoint" "ctx-hook nudges to checkpoint when over the line"
+assert_contains "$line" '"ctx_pct":100' "ctx-hook records the high estimate"
+assert_eq "" "$(cat "$errf")" "ctx-hook stays quiet above the threshold"
 # a tiny transcript -> under the line -> traces but does not warn
 small="$HKT/small.jsonl"; printf '{}\n' > "$small"; errf2="$HKT/err2"
+code=0
 printf '{"transcript_path":"%s"}' "$small" \
   | HARNESS_TRACE_DIR="$HKT/run2" HARNESS_RUN="r-hook2" HARNESS_CTX_WINDOW=1000 \
-    bash "$HK" >/dev/null 2>"$errf2"
-assert_eq "0" "$(grep -c checkpoint "$errf2" 2>/dev/null | tr -d ' ')" "ctx-hook stays quiet under the 40% line"
+    bash "$HK" >/dev/null 2>"$errf2" || code=$?
+assert_exit 0 "$code" "ctx-hook exits 0 below the threshold"
+assert_contains "$(cat "$HKT/run2/r-hook2.jsonl")" '"ctx_pct":0' "ctx-hook records the low estimate"
+assert_eq "" "$(cat "$errf2")" "ctx-hook stays quiet below the threshold"
 # missing/garbage payload still exits 0 (best-effort)
 code=0; printf 'not json' | bash "$HK" >/dev/null 2>&1 || code=$?
 assert_exit 0 "$code" "ctx-hook never fails the caller on a bad payload"
