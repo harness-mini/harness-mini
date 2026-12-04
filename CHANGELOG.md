@@ -7,6 +7,11 @@ capabilities, PATCH fixes glue, MAJOR breaks the install layout or lock contract
 
 ## [Unreleased]
 
+### Changed
+- The optional PostToolUse hook records transcript-based context estimates
+  without prompting for a checkpoint. Manual threshold checks, reporting, and
+  optional last-green stamps remain available. (#104)
+
 ## [0.18.1] - 2026-11-30
 
 ### Changed
