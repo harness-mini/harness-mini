@@ -102,17 +102,16 @@ everything, so it naturally stays under budget.
 **Behavioral + structural**, not a hard runtime kill: agents follow this
 protocol and the explorer firewall does the heavy lifting.
 
-### Give the 40% line teeth (opt-in hook)
-The rule only bites if something *watches*. `~/.harness-mini/bin/ctx-hook.sh` is a PostToolUse
-adapter that, after every tool call, estimates context from the transcript size,
-records a `ctx_pct` sample (so `harness.sh report` has real data), and nudges you
-to checkpoint once you cross the line. It is **opt-in**. Hosts that don't emit
-the hook payload can skip it; anyone can run `~/.harness-mini/bin/ctx.sh` by hand.
-If your agent supports tool-call hooks, configure its hook mechanism to run
-`bash "$HOME/.harness-mini/bin/ctx-hook.sh"` after tool calls.
+### Sample context usage (opt-in hook)
 
-Honest caveat: `bytes(transcript)/4` is a heuristic proxy for tokens, not a true
-count — good enough to see the trend and fire a reminder, which is all this asks.
+`~/.harness-mini/bin/ctx-hook.sh` estimates context from transcript size after
+each tool call and records a `ctx_pct` sample for `harness.sh report`. The estimate
+uses roughly four bytes per token. Use it to inspect trends in transcript size.
+For manual threshold checks, run `~/.harness-mini/bin/ctx.sh`. Follow the
+session playbook when deciding to checkpoint.
+
+If your agent supports PostToolUse hooks with a transcript path, configure it
+to run `bash "$HOME/.harness-mini/bin/ctx-hook.sh"` after tool calls.
 
 When `HARNESS_TEST_SCRIPT` is set in the environment (e.g., `tests/run.sh`),
 `~/.harness-mini/bin/ctx-hook.sh` also automatically records `.harness-mini/trace/runtime/last-green.txt` with

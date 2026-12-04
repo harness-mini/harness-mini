@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
-# ctx-hook.sh — optional PostToolUse adapter that gives the 40% rule teeth.
-# It estimates context occupancy after each tool call and (a) records a
-# ctx_pct trace event so `harness.sh report` can chart the trend, and (b) nudges
-# the agent to checkpoint when it crosses the smart/dumb line.
+# ctx-hook.sh — optional PostToolUse adapter for context telemetry.
+# Estimates context from transcript size and records a ctx_pct sample for
+# harness.sh report.
 #
 # Additionally, when HARNESS_TEST_SCRIPT is set and the script passes, this hook
 # stamps .harness-mini/trace/runtime/last-green.txt with a trusted timestamp and git revision.
@@ -19,7 +18,6 @@
 #
 # Best-effort: it must NEVER fail the tool call, so every path exits 0.
 # Env: HARNESS_CTX_WINDOW    (default 200000)
-#      HARNESS_CTX_THRESHOLD  (default 40)
 #      HARNESS_TEST_SCRIPT    (optional) path to test runner; when set and green,
 #                             stamps .harness-mini/trace/runtime/last-green.txt
 #      HARNESS_TRACE_DIR      (default $HARNESS_ROOT/.harness-mini/trace/runtime)
@@ -32,7 +30,6 @@ payload="$(cat 2>/dev/null || true)"
 tpath="$(printf '%s' "$payload" | sed -n 's/.*"transcript_path"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n1)"
 
 window="${HARNESS_CTX_WINDOW:-200000}"
-threshold="${HARNESS_CTX_THRESHOLD:-40}"
 
 if [ -n "$tpath" ] && [ -f "$tpath" ]; then
   bytes=$(wc -c < "$tpath" 2>/dev/null | tr -d ' ')
@@ -44,12 +41,6 @@ if [ -n "$tpath" ] && [ -f "$tpath" ]; then
 
   # record the sample (best-effort; trace.sh swallows its own errors)
   bash "$HERE/trace.sh" main session tool_post ctx_pct="$pct" est=heuristic >/dev/null 2>&1 || true
-
-  # nudge once over the line — to stderr so the agent sees it
-  if [ "$pct" -ge "$threshold" ]; then
-    printf '⚠ harness-mini: ~%s%% context (est) — at/over the %s%% line; checkpoint & reset while still sharp (~/.harness-mini/docs/smart-dumb.md).\n' \
-      "$pct" "$threshold" >&2
-  fi
 fi
 
 # --- last-green stamp (best-effort; never blocks the tool call) --------------
