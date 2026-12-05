@@ -5,19 +5,24 @@ description: View and advance the lifecycle stage of every requirement. Main-age
 
 You are the main agent holding the tiller. Only you advance the FSM.
 
-## On entry — workboard first (first thing)
-In a fresh session, run `"$HOME/.harness-mini/bin/harness.sh" status` **first**. It prints the active
-plans, each plan's JSON-twin workboard line (`status · n/m pass · current ·
-next passes:false` slice), resumability, and — best-effort, silent offline — an
-`update:` line when a newer harness-mini exists (tell the user and offer
-`"$HOME/.harness-mini/bin/harness.sh" update`; checksum-guarded, edits kept). The `next:` slice is
-your default answer to "what now?".
+## On entry — use the workboard status
+
+Reuse the entry-gate `harness.sh status` output for this project. Run
+`"$HOME/.harness-mini/bin/harness.sh" status` only if that output is missing
+or the project root or active workboard has changed.
 
 ## View
-1. List `.harness-mini/docs/exec-plans/active/*.md`. For each, read the `stage:` frontmatter.
-2. Report a one-line status per plan: `<plan> — <stage> — <one-line "Now">`.
-3. Read `.harness-mini/trace/checkpoints/` for the latest checkpoint of a plan if you need
-   to resume it.
+
+- For a status request, report the active plans and stages directly from the
+  output. Use `next:` for the next slice and `ready:` for readiness. If it
+  says `active plans: none`, report the empty board.
+- If you need a plan's rationale, current focus, or acceptance details, read
+  only the relevant section of that plan. If you need to resume it, read its
+  latest checkpoint. Before advancing a stage, check that plan's recorded
+  exit conditions and evidence.
+- If status shows `update:`, mention the newer version and offer
+  `"$HOME/.harness-mini/bin/harness.sh" update`. The update is checksum-guarded
+  and keeps local edits.
 
 ## Route (simple vs complex)
 > Static docs and templates live at `$HOME/.harness-mini/docs/` once installed (`docs/` in the harness-mini source repo).
