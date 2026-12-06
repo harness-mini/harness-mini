@@ -16,12 +16,12 @@ The helper lives with this skill. In the harness-mini checkout, invoke it as
 `bash <skills-dir>/session-coding/scripts/session-bearings.sh`, where `<skills-dir>` is the
 host's skills dir (see `harness.sh agent list`; `.agents/skills` for most hosts).
 
-Execute in order and **report all five in your first turn**:
+Execute all five steps in order before writing product code:
 
 1. Run `session-bearings.sh` from the project root. If it
-   exits **2**, stop — this board is `path: init` (`session-init` owns it). Otherwise
-   **paste or faithfully quote** its output (do not paraphrase `selected_slice`,
-   `workboard`, `last_green`, or `checkpoint_resume` from memory).
+   exits **2**, stop — this board is `path: init` (`session-init` owns it).
+   Use the report as your source. When citing `selected_slice`, `workboard`,
+   `last_green`, or `checkpoint_resume`, do not paraphrase from memory.
 2. Confirm the printed `root:` is the project you intend to work in.
 3. Use `selected_slice:` from the report as this session's slice (it must still show
    `"passes": false` in the twin). Open the twin at `twin:` when you need that
@@ -32,8 +32,10 @@ Execute in order and **report all five in your first turn**:
    `init.sh`** — that installs the harness, not your app; if the app ships
    its own `./init.sh`, that one is fine. If any baseline check fails:
    **stop implementing new slices** and fix the regression first.
-5. Tell the user, in substance: "I selected slice `[selected_slice from report]` for this
-   session and am starting work."
+5. Briefly report the confirmed project root, exact selected slice, and
+   baseline result before starting work. If resuming, include the relevant
+   `checkpoint_resume` action. Include workboard or last-green details when
+   they explain readiness or a blocker.
 
 Bearings are never skipped — not on resume, not on a "quick" session.
 
