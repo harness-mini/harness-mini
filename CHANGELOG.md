@@ -7,6 +7,8 @@ capabilities, PATCH fixes glue, MAJOR breaks the install layout or lock contract
 
 ## [Unreleased]
 
+## [0.18.3] - 2026-12-06
+
 ### Changed
 - `stage-viewer` reuses the entry-gate workboard status while it is current
   and reads individual plans when details or stage transitions need them. (#106)
