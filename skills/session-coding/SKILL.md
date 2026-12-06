@@ -40,7 +40,8 @@ Bearings are never skipped — not on resume, not on a "quick" session.
 ## After bearings — one slice, clean end
 
 6. Implement **one slice only** (the file footprint from the plan/issue).
-   Test-first: `tdd`.
+   Use `tdd` for focused red→green checks. Use the affected groups and known
+   dependents when checking fixes during the slice.
 7. Verify against that slice's JSON `steps` — they are the test conditions;
    **never rewrite `steps`** to force a pass.
 8. Close the slice at L0: a **full-suite** run that satisfies this slice's

@@ -28,11 +28,16 @@ Red → Green → Refactor. No step skipped, ever.
   an earlier criterion already happens to satisfy it. A criterion with no test that
   went red is not done; it's untested behavior that passed by luck.
 - Keep each cycle tiny: a cycle that needs a checkpoint mid-way was too big.
-- **Run the narrowest selection in the loop.** Where the repo's runner supports
-  groups, each red→green turn runs only the group(s) containing the new test
-  (`tests/run.sh <group>`; pick groups with `tests/affected.sh <ref>` or
-  `tests/run.sh --list`). The **full suite belongs to the gates** — checkpoint
-  last-green, evaluate, release — and CI, never to the inner loop.
+- **Use focused checks in the red→green loop.** Start with the group that
+  contains the new assertion. Once it passes, run the groups for the slice
+  diff (`bash tests/affected.sh <slice-start-rev>` then
+  `bash tests/run.sh <group> ...`) and any known dependent checks missing
+  from the map. Use the slice-start revision even after intermediate commits.
+  For new files that should enter the slice, use `git add -N -- <path>` so
+  the mapper sees them. Run the full suite if the mapper returns `all` or
+  you cannot account for every changed path.
+- Keep full-suite verification at the slice close and other required gates.
+  Focused checks give earlier feedback while the slice is in progress.
 - Trace transitions: `"$HOME/.harness-mini/bin/trace.sh" generator implement test result=red|green`.
 
 ## Discipline against false completion
