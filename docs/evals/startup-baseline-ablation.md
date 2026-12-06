@@ -22,6 +22,11 @@ The two red final runs report the same failing assertions. The startup check pro
 - **#109:** Decision reached for this pilot. PR #114 adopted affected checks in the inner loop and retained full verification at slice close. The trial did not validate moving all full checks to plan completion.
 - **#110:** Decision reached from the offline probe. Keep the baseline check.
 - **#111:** Deferred. The automatic hook reminder was removed, but the documented threshold policy still exists. A usable experiment needs a long task and a host that can observe and control reset or compaction.
-- **#112:** Pending. Start by comparing what the current report requires with a compact, field-preserving reply. A deterministic comparison can estimate output length; agent compliance remains unmeasured.
+- **#112:** Offline check complete. A real helper report for a pending slice
+  with a checkpoint and last-green record had 15 lines and 581 bytes. A compact
+  projection kept the exact root, path, selected slice, and resume action and
+  added a baseline status slot. It used 5 lines and 134 bytes, about 77% fewer
+  bytes. This measures output size, not tokenizer usage or agent compliance.
+  The skill keeps all five checks and asks for a concise readiness report.
 
 Archive #107 once the remaining items have a recorded outcome or are explicitly deferred. Do not report deferred items as completed experiments.

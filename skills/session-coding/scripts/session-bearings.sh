@@ -143,5 +143,5 @@ else
   printf 'baseline_script: unset\n'
 fi
 
-printf 'agent_next: quote this report, run baseline (baseline_script or plan docs), then implement selected_slice only.\n'
+printf 'agent_next: run baseline (baseline_script or plan docs), report root/slice/baseline briefly, then implement selected_slice only.\n'
 exit 0
