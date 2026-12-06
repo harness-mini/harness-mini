@@ -7,6 +7,19 @@ capabilities, PATCH fixes glue, MAJOR breaks the install layout or lock contract
 
 ## [Unreleased]
 
+### Changed
+- `stage-viewer` reuses the entry-gate workboard status while it is current
+  and reads individual plans when details or stage transitions need them. (#106)
+- The TDD loop uses affected and dependent test groups for focused feedback.
+  The full suite still gates slice completion. (#114)
+- Getting Bearings keeps its five checks and reports the verified root,
+  selected slice, baseline and relevant resume action concisely. (#115)
+
+### Evaluation
+- Recorded the session-boundary, test-cadence and startup-baseline pilots.
+  The defaults still require one slice per coding session and an opening
+  baseline check. (#113, #114, #115)
+
 ## [0.18.2] - 2026-12-04
 
 ### Changed
