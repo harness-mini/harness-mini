@@ -2,6 +2,7 @@
 <!-- gardened-at: 28 -->
 
 ## Open
+- [ ] 2026-12-10 | skills/checkpoint/scripts/checkpoint-guard.sh:23 | default root resolves one directory above the source checkout; use explicit HARNESS_ROOT when invoking from source | medium | Found during v0.19.0 release; defer the helper fix and a default-root regression test.
 - [ ] 2026-11-07 | Layered config overrides (tool defaults → project-level shared config → user-local config) so users never edit the install dir; today edited install files only produce .new + diff notice. | medium
 
 ## Cleared
