@@ -89,6 +89,71 @@ estimate. It is good enough to watch trends in `.harness-mini/trace/runtime/`, n
 interrupt — and `"$HOME/.harness-mini/bin/harness.sh" report` charts those trends (max ctx%, how often
 the 40% line was crossed) so the threshold is tuned by data, not guesswork.
 
+#### Portable text estimate (no host integration)
+
+When a host provides a reliable active-context token count, pass it to the
+existing numeric mode above. When that count is unavailable but text is
+available, invoke the estimator through the shell tool at a subtask boundary:
+
+```bash
+printf abcde | "$HOME/.harness-mini/bin/ctx.sh" --estimate
+# tokens_est=2 source=bytes/4 scope=partial ctx_est_pct=unknown
+
+"$HOME/.harness-mini/bin/ctx.sh" --estimate --scope transcript < session.jsonl
+# Estimates the supplied historical log, not the active context.
+
+"$HOME/.harness-mini/bin/ctx.sh" --estimate --scope active --window 200000 < active-text.txt
+# A numeric ctx_est_pct requires complete active text and an explicit window.
+```
+
+`tokens_est` is `ceil(UTF-8 bytes / 4)`, including trailing newlines. Empty text
+estimates to zero. This is a deterministic heuristic, not model tokenization:
+language, code, JSON framing and media can change its accuracy. It adds no
+tokenizer, network call or host-specific parser.
+
+`--scope` defaults to `partial`; use it for excerpts or captured tool output.
+`transcript` labels a historical log that can contain repeated or compacted-away
+messages. Choose `active` only when the supplied text covers the complete active
+request, including system instructions and tool definitions. The script trusts
+this declaration; it cannot discover hidden instructions, account for images,
+or reconstruct the host's current message set. Cumulative tool output is not
+active context.
+
+`ctx_est_pct` stays `unknown` unless scope is `active` and a positive window is
+explicitly supplied via `--window` or `HARNESS_CTX_WINDOW` (the flag wins). The
+legacy 200000-token default is deliberately not assumed in estimate mode. If
+no text or native count is available, retain `unknown`; supplying empty stdin
+only measures an empty input, not an empty host context.
+
+Estimate mode is advisory: success exits 0 even above the checkpoint threshold;
+invalid options, scopes or windows exit 64 without a reading. Numeric mode keeps
+its existing percentage output and threshold exit codes. This command runs only
+when invoked; its stdout becomes a normal tool result for the model. It neither
+adds an automatic per-turn hook nor edits history. Follow the session playbook
+when deciding to checkpoint.
+
+#### Feedback in the coding progress flow
+
+`session-coding` requires a single `[progress]` footer after each bounded
+subtask and its relevant checks, before the next task. Generators follow the
+same section and report to their orchestrator. `session.sh` delivers the rule
+with the session skill; no host hook or platform-specific reader is needed.
+
+Use an already supplied reliable native reading (`source=host`), or actually
+run the estimator on available evidence/log text and copy its result unchanged:
+
+```text
+[progress] slice=slice-001 task=parser checks=pass tokens_est=120 source=bytes/4 scope=partial ctx_est_pct=unknown next=docs
+```
+
+The number above illustrates the format; real feedback must use observed
+output. With no measurable input, or a failed measurement, use
+`tokens_est=unknown source=unavailable scope=unknown ctx_est_pct=unknown`.
+Do not manufacture input by rewriting a summary or piping empty text. These
+footers report task/check evidence; only the main agent via `stage-viewer`
+can advance stages or record a passing slice. This is a model instruction at
+subtask boundaries, not a runtime interceptor after every tool call.
+
 ### 4. Progressive disclosure keeps the baseline low
 `AGENTS.md` is a ~100-line map of pointers, never an encyclopedia. Start
 near-empty; pull a file only when you need it. This buys the most headroom for

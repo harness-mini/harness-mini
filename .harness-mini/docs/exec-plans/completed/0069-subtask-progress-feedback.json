@@ -1,0 +1,20 @@
+{
+  "plan_id": "0069-subtask-progress-feedback",
+  "title": "Subtask progress feedback",
+  "status": "done",
+  "current_slice_id": "slice-001",
+  "slices": [
+    {
+      "id": "slice-001",
+      "category": "backend",
+      "description": "Require measured, honest progress feedback at coding subtask boundaries",
+      "steps": [
+        "bash tests/run.sh session-coding-skill session-bearings session-runner ctx passes",
+        "bash tests/run.sh passes",
+        "session-runner verifies the delivered prompt contains the subtask trigger, estimate invocation and unknown fallback",
+        "A separate L1 reviewer validates partial-input and unavailable-input progress reporting without promoting slice/stage"
+      ],
+      "passes": true
+    }
+  ]
+}

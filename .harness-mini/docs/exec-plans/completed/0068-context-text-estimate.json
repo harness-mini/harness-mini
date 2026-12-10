@@ -1,0 +1,21 @@
+{
+  "plan_id": "0068-context-text-estimate",
+  "title": "Portable context text estimate",
+  "status": "done",
+  "current_slice_id": "slice-001",
+  "slices": [
+    {
+      "id": "slice-001",
+      "category": "backend",
+      "description": "Add a host-independent stdin text estimate with honest coverage and documented usage",
+      "steps": [
+        "bash tests/run.sh ctx predictor-guard passes",
+        "bash tests/run.sh passes",
+        "printf abcde | bash bin/ctx.sh --estimate emits tokens_est=2 source=bytes/4 scope=partial ctx_est_pct=unknown",
+        "printf abcde | bash bin/ctx.sh --estimate --scope active --window 4 emits ctx_est_pct=50 and exits 0",
+        "docs/smart-dumb.md documents estimator invocation, coverage and limits"
+      ],
+      "passes": true
+    }
+  ]
+}

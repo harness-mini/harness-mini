@@ -1,10 +1,11 @@
 # Garden backlog — deferred smells (committed debt)
-<!-- gardened-at: 23 -->
+<!-- gardened-at: 28 -->
 
 ## Open
 - [ ] 2026-11-07 | Layered config overrides (tool defaults → project-level shared config → user-local config) so users never edit the install dir; today edited install files only produce .new + diff notice. | medium
 
 ## Cleared
+- [x] 2026-12-10 | scoped progress-feedback sweep: session-coding, generator and smart-dumb match the ctx.sh measurement contract; no new drift | gardener
 - [x] 2026-11-13 | predictor-drift: footer now compares --list predictions vs actual executions, warning-only (plan 0065, PR #97; eval 5/5 incl. doctored-clone negative probe) | main
 - [x] 2026-11-13 | README assertion-count literal → `bash tests/run.sh --list` pointer (plan 0065 slice-002, PR #97) | main
 - [x] 2026-08-11 | cadence reset after session-ops completion | gardener

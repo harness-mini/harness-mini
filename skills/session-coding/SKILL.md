@@ -43,7 +43,8 @@ Bearings are never skipped — not on resume, not on a "quick" session.
 
 6. Implement **one slice only** (the file footprint from the plan/issue).
    Use `tdd` for focused red→green checks. Use the affected groups and known
-   dependents when checking fixes during the slice.
+   dependents when checking fixes during the slice. Follow **Subtask progress
+   feedback** below at each completed subtask boundary.
 7. Verify against that slice's JSON `steps` — they are the test conditions;
    **never rewrite `steps`** to force a pass.
 8. Close the slice at L0: a **full-suite** run that satisfies this slice's
@@ -56,3 +57,39 @@ Bearings are never skipped — not on resume, not on a "quick" session.
 10. End clean: no half-open second slice; leave `status` coherent for the
     next cold start. Do NOT load `completed/` history along the way — the
     board is the truth.
+
+## Subtask progress feedback
+
+After each bounded subtask and its relevant checks finish, before starting the
+next task, send a concise progress update with **one** footer:
+
+`[progress] slice=<selected_slice> task=<short-label> checks=<observed-result|not-run> <reading> next=<one-action>`
+
+This is a completed edit/documentation task or verification run, not every tool
+call or individual assertion. Use actual check results; a footer never advances
+the plan's stage or changes `passes`.
+
+Use a reliable current native reading if already supplied, labeled `source=host`.
+Otherwise, if measurable text is already available, **actually invoke** the
+estimator through the shell tool using the known input file:
+
+```bash
+bash "$HOME/.harness-mini/bin/ctx.sh" --estimate --scope partial < "$known_text_file"
+```
+
+Substitute a real existing file, such as the captured check output; in the
+harness-mini source checkout use `bash bin/ctx.sh`. Use `transcript` for a
+historical transcript; use `active` with an explicit window only for a complete
+active request, including instructions and tool definitions. Copy the estimator's
+output unchanged into `<reading>`. Never relabel partial text as active context,
+count a rewritten summary or empty stdin just to fill the meter, or invent a
+native reading.
+
+If no measurable input is available or measurement fails, use this reading:
+
+`tokens_est=unknown source=unavailable scope=unknown ctx_est_pct=unknown`
+
+Unknown readings do not block progress. Follow the existing checkpoint rule;
+this feedback neither compacts context nor changes the threshold. For the full
+measurement contract see `~/.harness-mini/docs/smart-dumb.md` (source:
+`docs/smart-dumb.md`).
