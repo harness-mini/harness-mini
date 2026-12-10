@@ -536,7 +536,7 @@ code=0; HARNESS_CTX_THRESHOLD=60 bash "$BIN/ctx.sh" 100000 200000 >/dev/null || 
 assert_exit 0 "$code" "ctx 50% is smart when threshold raised to 60"
 
 # Host-independent text estimates are advisory, with explicit coverage.
-out=$(printf abcde | HARNESS_CTX_WINDOW= bash "$BIN/ctx.sh" --estimate); code=$?
+out=$(printf abcde | HARNESS_CTX_WINDOW='' bash "$BIN/ctx.sh" --estimate); code=$?
 assert_eq "tokens_est=2 source=bytes/4 scope=partial ctx_est_pct=unknown" "$out" "ctx estimate rounds stdin bytes up and defaults to partial"
 assert_exit 0 "$code" "ctx text estimate succeeds"
 out=$(printf '' | bash "$BIN/ctx.sh" --estimate)
@@ -550,7 +550,7 @@ assert_contains "$out" "tokens_est=2 " "ctx estimate preserves trailing newlines
 out=$(printf abcde | bash "$BIN/ctx.sh" --estimate --scope active --window 4); code=$?
 assert_eq "tokens_est=2 source=bytes/4 scope=active ctx_est_pct=50" "$out" "ctx complete active text with a known window reports an estimate"
 assert_exit 0 "$code" "ctx estimate above checkpoint threshold remains advisory"
-out=$(printf abcde | HARNESS_CTX_WINDOW= bash "$BIN/ctx.sh" --estimate --scope active)
+out=$(printf abcde | HARNESS_CTX_WINDOW='' bash "$BIN/ctx.sh" --estimate --scope active)
 assert_contains "$out" "ctx_est_pct=unknown" "ctx active text does not assume the legacy default window"
 out=$(printf abcde | bash "$BIN/ctx.sh" --estimate --window 4)
 assert_contains "$out" "ctx_est_pct=unknown" "ctx partial text with a window does not claim total occupancy"
