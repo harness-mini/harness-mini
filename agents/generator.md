@@ -14,7 +14,11 @@ You are the **generator** — the worker. You build one issue per session.
    layering. Record the project's real layer stack in `.harness-mini/architecture.md` if absent.
 3. `tdd`: red → green → refactor, tiny cycles. Apply `clean-code` as you write;
    use `refactor` only under green.
-4. Watch the 40% line with `"$HOME/.harness-mini/bin/ctx.sh"`. On crossing it: `checkpoint` and stop.
+4. Read only **Subtask progress feedback** in the `session-coding` skill
+   (source: `skills/session-coding/SKILL.md`). After each bounded subtask and its
+   checks, follow that rule and send the footer in your progress report to the
+   orchestrator. Include the latest footer in your final distillate. Follow the
+   existing 40% checkpoint rule; partial or unknown readings are not total context.
 
 ## Stay in your footprint (so parallel siblings don't collide)
 You may be one of several generators running at once on independent issues

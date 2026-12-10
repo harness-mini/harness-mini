@@ -132,6 +132,28 @@ when invoked; its stdout becomes a normal tool result for the model. It neither
 adds an automatic per-turn hook nor edits history. Follow the session playbook
 when deciding to checkpoint.
 
+#### Feedback in the coding progress flow
+
+`session-coding` requires a single `[progress]` footer after each bounded
+subtask and its relevant checks, before the next task. Generators follow the
+same section and report to their orchestrator. `session.sh` delivers the rule
+with the session skill; no host hook or platform-specific reader is needed.
+
+Use an already supplied reliable native reading (`source=host`), or actually
+run the estimator on available evidence/log text and copy its result unchanged:
+
+```text
+[progress] slice=slice-001 task=parser checks=pass tokens_est=120 source=bytes/4 scope=partial ctx_est_pct=unknown next=docs
+```
+
+The number above illustrates the format; real feedback must use observed
+output. With no measurable input, or a failed measurement, use
+`tokens_est=unknown source=unavailable scope=unknown ctx_est_pct=unknown`.
+Do not manufacture input by rewriting a summary or piping empty text. These
+footers report task/check evidence; only the main agent via `stage-viewer`
+can advance stages or record a passing slice. This is a model instruction at
+subtask boundaries, not a runtime interceptor after every tool call.
+
 ### 4. Progressive disclosure keeps the baseline low
 `AGENTS.md` is a ~100-line map of pointers, never an encyclopedia. Start
 near-empty; pull a file only when you need it. This buys the most headroom for

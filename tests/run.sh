@@ -387,6 +387,18 @@ export HARNESS_HOME
 state_of() { bash -c '. "$1"; state_dir "$2"' _ "$LIB" "$1"; }
 lockpath() { local d; d="$(state_of "$1")"; mkdir -p "$d"; printf '%s/harness.lock' "$d"; }
 manifestpath() { local d; d="$(state_of "$1")"; mkdir -p "$d"; printf '%s/manifest.md' "$d"; }
+# Shared session fixtures must also be available in group-selected runs.
+mkplan() { # <root> <slug> <stage> <twin: none|next|green|empty|garbage>
+  printf -- '---\nplan: %s\nseq: 0001\nstage: %s\nowner: main\n---\n# t\n' "$2" "$3" \
+    > "$1/.harness-mini/docs/exec-plans/active/$2.md"
+  case "$4" in
+    next)   printf '{ "plan_id": "%s", "status": "in_progress", "current_slice_id": "slice-002",\n  "slices": [ { "id": "slice-001", "passes": true }, { "id": "slice-002", "passes": false } ] }\n' "$2" > "$1/.harness-mini/docs/exec-plans/active/$2.json" ;;
+    green)  printf '{ "plan_id": "%s", "status": "in_progress", "slices": [ { "id": "slice-001", "passes": true } ] }\n' "$2" > "$1/.harness-mini/docs/exec-plans/active/$2.json" ;;
+    empty)  printf '{ "plan_id": "%s", "status": "planned", "slices": [] }\n' "$2" > "$1/.harness-mini/docs/exec-plans/active/$2.json" ;;
+    garbage) printf 'not json {{{\n' > "$1/.harness-mini/docs/exec-plans/active/$2.json" ;;
+  esac
+}
+mkboard() { local d; d="$(mktemp -d)"; mkdir -p "$d/.harness-mini/docs/exec-plans/active"; printf 'version: 0.0.0\n' > "$(lockpath "$d")"; printf '%s' "$d"; }
 # Stand-in for `harness.sh agent install` (issue 005): copy a source tree's
 # skills/agents into the default shared targets of a project.
 stub_agent_install() { # <src_root> <project>
@@ -2041,18 +2053,6 @@ rm -rf "$WDIR"
 # =============================================================================
 echo "harness.sh status — session path (path: init|coding + path_reason, #57)"
 # @group session-path
-# fixture factory: <root> <slug> <stage> <twin: none|next|green|empty|garbage>
-mkplan() {
-  printf -- '---\nplan: %s\nseq: 0001\nstage: %s\nowner: main\n---\n# t\n' "$2" "$3" \
-    > "$1/.harness-mini/docs/exec-plans/active/$2.md"
-  case "$4" in
-    next)   printf '{ "plan_id": "%s", "status": "in_progress", "current_slice_id": "slice-002",\n  "slices": [ { "id": "slice-001", "passes": true }, { "id": "slice-002", "passes": false } ] }\n' "$2" > "$1/.harness-mini/docs/exec-plans/active/$2.json" ;;
-    green)  printf '{ "plan_id": "%s", "status": "in_progress", "slices": [ { "id": "slice-001", "passes": true } ] }\n' "$2" > "$1/.harness-mini/docs/exec-plans/active/$2.json" ;;
-    empty)  printf '{ "plan_id": "%s", "status": "planned", "slices": [] }\n' "$2" > "$1/.harness-mini/docs/exec-plans/active/$2.json" ;;
-    garbage) printf 'not json {{{\n' > "$1/.harness-mini/docs/exec-plans/active/$2.json" ;;
-  esac
-}
-mkboard() { local d; d="$(mktemp -d)"; mkdir -p "$d/.harness-mini/docs/exec-plans/active"; printf 'version: 0.0.0\n' > "$(lockpath "$d")"; printf '%s' "$d"; }
 # 1. empty board
 PB="$(mkboard)"
 out="$(HARNESS_ROOT="$PB" HARNESS_NO_NET=1 bash "$HARN" status 2>&1)"
@@ -2293,6 +2293,7 @@ assert_contains "$(cat "$am")" "session-init" "AGENTS.md skills list mentions se
 echo "source repo — session-coding skill + Getting Bearings (#59)"
 # @group session-coding-skill
 sc="$ROOT/skills/session-coding/SKILL.md"
+am="$ROOT/AGENTS.md"
 assert_eq "true" "$([ -f "$sc" ] && echo true || echo false)" "skills/session-coding/SKILL.md exists"
 scb="$(cat "$sc" 2>/dev/null)"
 first_sec="$(printf '%s' "$scb" | grep -m1 '^## ' )"
@@ -2352,7 +2353,7 @@ rm -rf "$PB"
 # =============================================================================
 echo "bin/session.sh — Outer session runner (P2, #61)"
 # @group session-runner
-# mkboard/mkplan are defined in the session-path group above and reused here.
+# mkboard/mkplan are common fixtures shared with the session-path tests.
 SESS="$BIN/session.sh"
 # both skills installed in every fixture board, so selection is purely
 # path-driven — the runner must pick the right one, not just find one
@@ -2369,6 +2370,11 @@ assert_exit 0 "$code" "runner exits 0 on a coding board"
 assert_contains "$out" "Getting Bearings" "coding board injects session-coding body"
 assert_contains "$out" '$HOME/.harness-mini/bin/harness.sh' "injected body still runs status first"
 assert_contains "$out" "path: coding" "wrapper states the session path"
+assert_contains "$out" "Subtask progress feedback" "runner injects the progress feedback rule"
+assert_contains "$out" "After each bounded subtask" "runner delivers the subtask completion trigger"
+assert_contains "$out" 'ctx.sh" --estimate' "runner delivers an executable estimate invocation"
+assert_contains "$out" 'tokens_est=unknown source=unavailable scope=unknown ctx_est_pct=unknown' "runner delivers the unavailable-reading fallback"
+assert_contains "$out" '[progress] slice=' "runner delivers the progress footer format"
 # init board -> session-init body injected (never bearings)
 RB2="$(mkboard)"; mkplan "$RB2" 0001-idea prd none; mkskills "$RB2"
 out2="$(HARNESS_ROOT="$RB2" HARNESS_NO_NET=1 bash "$SESS" 2>&1)"; code=$?
@@ -2376,10 +2382,13 @@ assert_exit 0 "$code" "runner exits 0 on an init board"
 assert_contains "$out2" "plan session" "init board injects session-init body"
 assert_eq "0" "$(printf '%s' "$out2" | grep -c 'Getting Bearings')" "init board never gets coding bearings"
 # no skills installed in the project yet -> fall back to the global skill sources
+mkdir -p "$HARNESS_HOME/skills/session-coding"
+cp "$ROOT/skills/session-coding/SKILL.md" "$HARNESS_HOME/skills/session-coding/SKILL.md"
 RB3="$(mkboard)"; mkplan "$RB3" 0001-coder implement next
 out4="$(HARNESS_ROOT="$RB3" HARNESS_NO_NET=1 bash "$SESS" 2>&1)"; code=$?
 assert_exit 0 "$code" "runner falls back to \$HARNESS_HOME/skills when the project has none"
 assert_contains "$out4" "Getting Bearings" "global fallback injects the same session-coding body"
+assert_contains "$out4" '[progress] slice=' "global fallback also delivers progress feedback"
 rm -rf "$RB3"
 # centralized runtime defaults to the invoking project, not ~/.harness-mini
 RUNTIME="$(mktemp -d)"; mkdir -p "$RUNTIME/bin"
