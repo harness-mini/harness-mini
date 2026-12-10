@@ -7,6 +7,12 @@ capabilities, PATCH fixes glue, MAJOR breaks the install layout or lock contract
 
 ## [Unreleased]
 
+### Added
+- Portable stdin context estimates via `ctx.sh --estimate`, with explicit
+  coverage and unknown occupancy when complete input or a window is unavailable. (#116)
+- Measured progress feedback after bounded coding subtasks and checks, shared
+  by coding sessions and generators without host-specific hooks. (#116)
+
 ## [0.18.3] - 2026-12-06
 
 ### Changed
