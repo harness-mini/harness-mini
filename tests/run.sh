@@ -523,6 +523,47 @@ assert_exit 2 "$code" "ctx 40% triggers checkpoint (>= threshold)"
 code=0; HARNESS_CTX_THRESHOLD=60 bash "$BIN/ctx.sh" 100000 200000 >/dev/null || code=$?
 assert_exit 0 "$code" "ctx 50% is smart when threshold raised to 60"
 
+# Host-independent text estimates are advisory, with explicit coverage.
+out=$(printf abcde | HARNESS_CTX_WINDOW= bash "$BIN/ctx.sh" --estimate); code=$?
+assert_eq "tokens_est=2 source=bytes/4 scope=partial ctx_est_pct=unknown" "$out" "ctx estimate rounds stdin bytes up and defaults to partial"
+assert_exit 0 "$code" "ctx text estimate succeeds"
+out=$(printf '' | bash "$BIN/ctx.sh" --estimate)
+assert_contains "$out" "tokens_est=0 " "ctx empty text has zero estimated tokens"
+out=$(printf abcd | bash "$BIN/ctx.sh" --estimate)
+assert_contains "$out" "tokens_est=1 " "ctx exact multiples of four do not round up"
+out=$(printf '中文' | bash "$BIN/ctx.sh" --estimate)
+assert_contains "$out" "tokens_est=2 " "ctx estimates UTF-8 bytes rather than characters"
+out=$(printf 'a\n\n\n\n' | bash "$BIN/ctx.sh" --estimate)
+assert_contains "$out" "tokens_est=2 " "ctx estimate preserves trailing newlines"
+out=$(printf abcde | bash "$BIN/ctx.sh" --estimate --scope active --window 4); code=$?
+assert_eq "tokens_est=2 source=bytes/4 scope=active ctx_est_pct=50" "$out" "ctx complete active text with a known window reports an estimate"
+assert_exit 0 "$code" "ctx estimate above checkpoint threshold remains advisory"
+out=$(printf abcde | HARNESS_CTX_WINDOW= bash "$BIN/ctx.sh" --estimate --scope active)
+assert_contains "$out" "ctx_est_pct=unknown" "ctx active text does not assume the legacy default window"
+out=$(printf abcde | bash "$BIN/ctx.sh" --estimate --window 4)
+assert_contains "$out" "ctx_est_pct=unknown" "ctx partial text with a window does not claim total occupancy"
+out=$(printf abcde | bash "$BIN/ctx.sh" --estimate --scope transcript --window 4)
+assert_eq "tokens_est=2 source=bytes/4 scope=transcript ctx_est_pct=unknown" "$out" "ctx historical transcript does not claim active occupancy"
+out=$(printf abcde | HARNESS_CTX_WINDOW=08 bash "$BIN/ctx.sh" --estimate --scope active)
+assert_contains "$out" "ctx_est_pct=25" "ctx explicit environment window is decimal"
+out=$(printf abcde | HARNESS_CTX_WINDOW=8 bash "$BIN/ctx.sh" --estimate --window 4 --scope active)
+assert_contains "$out" "ctx_est_pct=50" "ctx window argument overrides environment"
+for ctx_bad_window in 0 -1 nope 1+1; do
+  out=$(bash "$BIN/ctx.sh" --estimate --window "$ctx_bad_window" </dev/null 2>/dev/null); code=$?
+  assert_exit 64 "$code" "ctx rejects invalid estimate window $ctx_bad_window"
+  assert_eq "" "$out" "ctx invalid window emits no reading"
+done
+for ctx_bad_option in --scope --window --unexpected; do
+  out=$(bash "$BIN/ctx.sh" --estimate "$ctx_bad_option" </dev/null 2>/dev/null); code=$?
+  assert_exit 64 "$code" "ctx rejects missing or unknown estimate option $ctx_bad_option"
+  assert_eq "" "$out" "ctx invalid option emits no reading"
+done
+out=$(bash "$BIN/ctx.sh" --estimate --scope complete </dev/null 2>/dev/null); code=$?
+assert_exit 64 "$code" "ctx rejects an unsupported scope"
+assert_eq "" "$out" "ctx invalid scope emits no reading"
+out=$(HARNESS_CTX_WINDOW=nope bash "$BIN/ctx.sh" --estimate </dev/null 2>/dev/null); code=$?
+assert_exit 64 "$code" "ctx rejects an invalid environment window"
+
 # =============================================================================
 echo "model.sh — resolve a role's model alias (builder upgrades to the top tier when enabled)"
 # @group model
@@ -3181,7 +3222,7 @@ assert_eq "" "$out" "malformed (unset) input is a silent skip"
 # integration: a real small group run agrees with its prediction -> no warning;
 # this is the standing canary — if the predictor drifts, this goes red
 out="$(bash "$RUNNER_SCRIPT" ctx 2>&1)"
-assert_contains "$out" "Passed: 8" "ctx group runs exactly its predicted count"
+assert_contains "$out" "Passed: 38" "ctx group runs exactly its predicted count"
 assert_eq "0" "$(printf '%s' "$out" | grep -c 'predictor drift')" "real group run prints no drift warning"
 
 # =============================================================================
